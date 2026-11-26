@@ -26,6 +26,8 @@ brew_formulae:
 # Dev GUI apps (personal + dev)
 brew_casks_dev:
   - ghostty
+  - font-inter
+  - music-decoy
   - visual-studio-code
   - font-fira-code-nerd-font
 
@@ -34,7 +36,6 @@ brew_casks_personal:
   - zen
   - vlc
   - lulu
-  - thaw
   - pinta
   - raycast
   - aldente
@@ -49,11 +50,9 @@ brew_casks_personal:
   - protonvpn
   - ente-auth
   - bitwarden
-  - font-inter
   - cryptomator
   - todoist-app
   - bettermouse
-  - music-decoy
   - proton-mail
   - proton-pass
   - proton-drive
