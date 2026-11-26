@@ -16,6 +16,12 @@
         file: "vars/macos.yml"
       tags: always
 
+    - name: Include Darwin system settings
+      when: ansible_facts['os_family'] == 'Darwin'
+      ansible.builtin.include_vars:
+        file: "vars/macos_defaults.yml"
+      tags: always
+
     - name: Include Linux-specific vars
       when: ansible_facts['os_family'] != 'Darwin'
       ansible.builtin.include_vars:
