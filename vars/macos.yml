@@ -4,6 +4,7 @@
 brew_formulae:
   - fd
   - vim
+  - eza
   - fzf
   - git
   - bat
