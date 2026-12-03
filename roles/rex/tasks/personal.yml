@@ -36,9 +36,9 @@
     - rex-login-server.service
     - rex-login-server.socket
 
-- name: Look for the previous personal service
+- name: Look for the previous hand-written service
   ansible.builtin.stat:
-    path: "{{ rex_user_home }}/.config/systemd/user/default.target.wants/rex.service"
+    path: "{{ rex_user_home }}/.config/systemd/user/rex.service"
   register: rex_personal_service
 
 - name: Stop the previous personal service
@@ -78,7 +78,7 @@
     - Stop the personal server
     - Restart rex user
 
-- name: Start the personal server at boot
+- name: Install the personal server
   when: not ansible_check_mode
   become: true
   become_user: "{{ rex_personal_user }}"
@@ -88,3 +88,16 @@
   ansible.builtin.command:
     cmd: /usr/bin/rex server install
   changed_when: false
+
+- name: Enable the personal server at boot
+  when: not ansible_check_mode
+  become: true
+  become_user: "{{ rex_personal_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ rex_user_uid }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ rex_user_uid }}/bus"
+  ansible.builtin.systemd_service:
+    name: rex.service
+    scope: user
+    enabled: true
+    state: started

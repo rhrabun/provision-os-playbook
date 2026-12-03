@@ -2,3 +2,8 @@
   ansible.builtin.include_tasks: macos.yml
   when: ansible_facts['os_family'] == 'Darwin'
   tags: macos
+
+- name: Configure Linux settings
+  ansible.builtin.include_tasks: linux.yml
+  when: ansible_facts['os_family'] != 'Darwin'
+  tags: linux

@@ -45,7 +45,16 @@
       PermitRootLogin yes
       PasswordAuthentication no
       PubkeyAuthentication yes
+      X11Forwarding no
     mode: "0644"
+  notify: Restart ssh
+
+- name: Remove conflicting SSH directives
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^\s*(PermitRootLogin|PasswordAuthentication|PubkeyAuthentication|X11Forwarding)\s+'
+    state: absent
   notify: Restart ssh
 
 - name: Validate sshd configuration
