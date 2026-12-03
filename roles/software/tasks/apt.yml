@@ -1,3 +1,44 @@
+- name: Add the Rex signing key
+  become: true
+  ansible.builtin.get_url:
+    url: https://pkgs.superlogical.com/rex/keys/rex-archive-keyring.gpg
+    dest: /etc/apt/keyrings/rex-archive-keyring.gpg
+    owner: root
+    group: root
+    mode: "0644"
+
+# Debian and Ubuntu ship an unrelated package also named rex, (R)?ex.
+- name: Prioritize the Rex package over the distro's rex
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/rex
+    content: |
+      Package: rex
+      Pin: origin pkgs.superlogical.com
+      Pin-Priority: 1001
+
+      Package: rex
+      Pin: release *
+      Pin-Priority: -1
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Add the Rex apt repository
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/rex.sources
+    content: |
+      Types: deb
+      URIs: https://pkgs.superlogical.com/rex/apt
+      Suites: stable
+      Components: main
+      Architectures: amd64 arm64
+      Signed-By: /etc/apt/keyrings/rex-archive-keyring.gpg
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Upgrade system
   become: true
   ansible.builtin.apt:

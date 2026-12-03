@@ -1,3 +1,52 @@
+- name: Add the Rex signing key
+  become: true
+  ansible.builtin.get_url:
+    url: https://pkgs.superlogical.com/rex/keys/rex.asc
+    dest: /etc/pacman.d/rex.asc
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Initialize the pacman keyring
+  become: true
+  ansible.builtin.command:
+    cmd: pacman-key --init
+    creates: /etc/pacman.d/gnupg
+
+- name: Import the Rex signing key
+  become: true
+  ansible.builtin.command:
+    cmd: pacman-key --add /etc/pacman.d/rex.asc
+  changed_when: false
+
+- name: Trust the Rex signing key
+  become: true
+  ansible.builtin.shell:
+    cmd: |
+      set -o pipefail
+      fingerprint=$(gpg --show-keys --with-colons /etc/pacman.d/rex.asc | awk -F: '$1 == "fpr" { print $10; exit }')
+      pacman-key --lsign-key "$fingerprint"
+    executable: /bin/bash
+  changed_when: false
+
+- name: Add the Rex pacman repository
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/pacman.d/rex.conf
+    content: |
+      [rex]
+      SigLevel = Required DatabaseRequired
+      Server = https://pkgs.superlogical.com/rex/arch/stable/$arch
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable the Rex pacman repository
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/pacman.conf
+    line: Include = /etc/pacman.d/rex.conf
+
 - name: Upgrade system
   become: true
   community.general.pacman:
