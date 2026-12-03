@@ -1,17 +1,29 @@
 - name: Install packages
-  ansible.builtin.include_tasks: "{{ ansible_facts['pkg_mgr'] }}.yml"
+  ansible.builtin.include_tasks:
+    file: "{{ ansible_facts['pkg_mgr'] }}.yml"
+    apply:
+      tags: packages
   tags: packages
 
 - name: Install non-distro tools
-  ansible.builtin.include_tasks: bin.yml
+  ansible.builtin.include_tasks:
+    file: bin.yml
+    apply:
+      tags: packages
   when: ansible_facts['pkg_mgr'] in ['apt', 'pacman']
   tags: packages
 
 - name: Install Docker/OrbStack
-  ansible.builtin.include_tasks: docker.yml
+  ansible.builtin.include_tasks:
+    file: docker.yml
+    apply:
+      tags: docker
   tags: docker
 
 - name: Install Tailscale
-  ansible.builtin.include_tasks: tailscale.yml
+  ansible.builtin.include_tasks:
+    file: tailscale.yml
+    apply:
+      tags: tailscale
   when: profile in ['personal', 'server'] or 'tailscale' in ansible_run_tags
   tags: tailscale
