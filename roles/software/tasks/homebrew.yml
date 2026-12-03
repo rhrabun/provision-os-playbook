@@ -25,3 +25,17 @@
     state: present
   loop: "{{ mas_apps }}"
   when: profile == 'personal'
+
+- name: Install the Rex app
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      dmg=$(mktemp)
+      mount=$(mktemp -d)
+      trap 'hdiutil detach "$mount" >/dev/null 2>&1 || true; rm -f "$dmg"; rmdir "$mount" 2>/dev/null || true' EXIT
+      curl -fsSL -o "$dmg" https://blob.superlogical.com/download/rex-app/stable/latest.dmg
+      hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" >/dev/null
+      ditto "$mount/Rex.app" /Applications/Rex.app
+    executable: /bin/bash
+  args:
+    creates: /Applications/Rex.app
