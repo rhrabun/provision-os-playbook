@@ -14,6 +14,8 @@ all:
         # rex_mode: personal # personal, shared, login, or none
         # rex_login_principals: # login mode only; keep real identities in inventory.yml
         #   - "tailscale:alice@example.com"
+        # swap_enabled: true # opt in; defaults to false
+        # swap_size: 2G
       hosts:
         first-server:
           ansible_host: <ip>

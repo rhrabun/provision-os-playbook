@@ -20,53 +20,73 @@
   notify: Restart journald
 
 - name: Configure swap
-  when: profile == 'server'
+  when: swap_enabled | bool
   block:
-    - name: Create swapfile
-      become: true
-      ansible.builtin.command:
-        cmd: fallocate -l 2G /swapfile
-        creates: /swapfile
-
-    - name: Set swapfile permissions
-      become: true
-      ansible.builtin.file:
-        path: /swapfile
-        owner: root
-        group: root
-        mode: "0600"
-
     - name: Read active swaps
       ansible.builtin.command: cat /proc/swaps
       register: system_swaps
       changed_when: false
 
+    - name: Check swapfile
+      ansible.builtin.stat:
+        path: "{{ swap_file }}"
+      register: system_swapfile
+
+    - name: Set swap facts
+      ansible.builtin.set_fact:
+        swap_active: "{{ swap_file in system_swaps.stdout }}"
+        swap_resize: >-
+          {{ system_swapfile.stat.exists and
+             (system_swapfile.stat.size | int) != (swap_size | human_to_bytes | int) }}
+
+    - name: Disable swap before resizing
+      become: true
+      ansible.builtin.command:
+        cmd: swapoff {{ swap_file }}
+      when:
+        - swap_active | bool
+        - swap_resize | bool
+
+    - name: Create or resize swapfile
+      become: true
+      ansible.builtin.command:
+        cmd: fallocate -l {{ swap_size }} {{ swap_file }}
+      when: (not system_swapfile.stat.exists) or (swap_resize | bool)
+
+    - name: Set swapfile permissions
+      become: true
+      ansible.builtin.file:
+        path: "{{ swap_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+
     - name: Format swapfile
       become: true
       ansible.builtin.command:
-        cmd: mkswap /swapfile
-      when: "'/swapfile' not in system_swaps.stdout"
+        cmd: mkswap {{ swap_file }}
+      when: (not (swap_active | bool)) or (swap_resize | bool)
       changed_when: true
 
     - name: Enable swap
       become: true
       ansible.builtin.command:
-        cmd: swapon /swapfile
-      when: "'/swapfile' not in system_swaps.stdout"
+        cmd: swapon {{ swap_file }}
+      when: (not (swap_active | bool)) or (swap_resize | bool)
       changed_when: true
 
     - name: Remove incorrect swap entry
       become: true
       ansible.builtin.lineinfile:
         path: /etc/fstab
-        regexp: '^\S+\s+/swapfile\s+swap\s+'
+        regexp: '^\S+\s+{{ swap_file | regex_escape }}\s+swap\s+'
         state: absent
 
     - name: Add swap to fstab
       become: true
       ansible.builtin.lineinfile:
         path: /etc/fstab
-        line: "/swapfile none swap sw 0 0"
+        line: "{{ swap_file }} none swap sw 0 0"
         state: present
 
     - name: Reload systemd units
@@ -78,7 +98,7 @@
       become: true
       ansible.posix.sysctl:
         name: vm.swappiness
-        value: "10"
+        value: "{{ swap_swappiness }}"
         state: present
         sysctl_set: true
         reload: true
