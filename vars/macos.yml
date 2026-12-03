@@ -27,6 +27,7 @@ brew_formulae:
 # Dev GUI apps (personal + dev)
 brew_casks_dev:
   - ghostty
+  - font-inter
   - music-decoy
   - visual-studio-code
 
