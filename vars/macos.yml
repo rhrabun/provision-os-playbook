@@ -26,6 +26,7 @@ brew_formulae:
 
 # Dev GUI apps (personal + dev)
 brew_casks_dev:
+  - rex-app
   - ghostty
   - font-inter
   - music-decoy
